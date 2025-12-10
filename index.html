@@ -232,12 +232,13 @@ const MENU = {
 
 // ⭐⭐⭐ 여기에 Firebase Config 객체를 삽입하세요 ⭐⭐⭐
 const firebaseConfig = {
-    // apiKey: "YOUR_API_KEY",
-    // authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    // databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
-    // projectId: "YOUR_PROJECT_ID",
-}; 
-
+  apiKey: "AIzaSyAmZuznc4cfmI_Z2nvofHD78bhIQs6Fohc",
+  authDomain: "soratobu-pos.firebaseapp.com",
+  projectId: "soratobu-pos",
+  storageBucket: "soratobu-pos.firebasestorage.app",
+  messagingSenderId: "212043721578",
+  appId: "1:212043721578:web:8843f0b70688ddd9a6d313"
+};
 let db = null;
 if(firebaseConfig.projectId) {
   firebase.initializeApp(firebaseConfig);
