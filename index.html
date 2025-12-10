@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>클라우드 POS (UI 개선)</title>
+<title>클라우드 POS (최종 안정화 버전)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
 <style>
   :root{
-    /* 색상 팔레트 변경 */
-    --bg:#f7f7f9; /* 밝고 부드러운 배경 */
+    /* 색상 팔레트 */
+    --bg:#f7f7f9; 
     --card:#ffffff; 
     --muted:#888;
-    --accent:#007aff; /* 산뜻한 파란색 강조 */
-    --danger:#ff3b30; /* 빨간색 */
-    --ok:#34c759; /* 초록색 */
-    --shadow:0 6px 16px rgba(0,0,0,0.08); /* 부드러운 그림자 */
+    --accent:#007aff; 
+    --danger:#ff3b30; 
+    --ok:#34c759; 
+    --shadow:0 6px 16px rgba(0,0,0,0.08); 
     font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-    font-size: 14px; /* 기본 폰트 크기 조정 */
+    font-size: 14px; 
   }
   html,body{height:100%; margin:0; background:var(--bg); color:#111;}
   .app{max-width:480px; margin:0 auto; padding:12px 12px 84px;}
@@ -25,7 +25,7 @@
   h1{font-size:22px; margin:0;}
   .step{font-size:14px; color:var(--muted); margin-top:2px;}
   
-  /* 인원수/테이블 카드 스타일 강화 */
+  /* 인원수/테이블 카드 스타일 */
   .people-grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:16px;}
   .pbtn{
     padding:20px 16px; 
@@ -44,12 +44,12 @@
   
   /* 카테고리 탭 스타일 */
   .tabs{display:flex; gap:8px; overflow-x:scroll; margin:16px 0 12px; padding-bottom: 8px;}
-  .tabs::-webkit-scrollbar { display: none; } /* 스크롤바 숨기기 */
+  .tabs::-webkit-scrollbar { display: none; } 
   .tab{
     flex:0 0 auto; 
     padding:8px 16px; 
     border-radius:20px; 
-    background:#e5e5ea; /* 비활성 배경 */
+    background:#e5e5ea; 
     color:#333;
     cursor:pointer; 
     white-space:nowrap;
@@ -165,11 +165,114 @@
   .smallmuted{font-size:13px; color:var(--muted)}
   
   /* 로딩 오버레이 */
-  .loading-overlay { background: rgba(255, 255, 255, 0.95); font-weight: 600; }
+  .loading-overlay { 
+    position: fixed; top:0; left:0; right:0; bottom:0;
+    display:flex; align-items:center; justify-content:center;
+    background: rgba(255, 255, 255, 0.95); font-weight: 600; 
+    z-index: 100; /* 최상단에 배치 */
+  }
 </style>
+</head>
+<body>
+<div id="loadingOverlay" class="loading-overlay" style="display:none;">데이터 로드 중...</div>
+<div class="app" id="app">
+  <header>
+    <div>
+      <h1 id="title">인원수 선택</h1>
+      <div class="step" id="subtitle">관리자: 인원수 0 선택</div>
+    </div>
+    <div class="top-right">
+      <div class="chip" id="couponChip">쿠폰: OFF</div>
+      <div class="chip" id="taxChip">세금: 0%</div>
+    </div>
+  </header>
+
+    <div id="peopleScreen">
+    <div class="people-grid" id="peopleGrid"></div>
+  </div>
+
+    <div id="orderScreen" style="display:none">
+    <div class="tabs" id="categoryTabs"></div>
+    <div id="menuArea" class="menu-grid"></div>
+
+    <div class="order-box" id="orderBox">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div><strong>주문 목록</strong><div class="small">추가된 시간 표시</div></div>
+        <div class="controls">
+          <button class="btn ghost" id="clearBtn">초기화</button>
+          <button class="btn ghost" id="couponBtn">쿠폰 적용</button>
+        </div>
+      </div>
+      <div class="list" id="orderList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <div style="flex:1; display:flex; flex-direction:column; gap:6px; justify-content:center;">
+    <div class="smallmuted">합계</div>
+    <div class="total" id="sumDisplay">0원</div>
+  </div>
+  <div style="width:42%; display:flex; flex-direction:column; gap:6px;">
+    <button class="btn primary" id="checkoutBtn">결제</button>
+  </div>
+</div>
+
+<div id="checkoutModal" class="modal" style="display:none">
+  <div class="panel">
+    <h3>결제 확인</h3>
+    <div id="checkoutSummary" class="list"></div>
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button class="btn ghost" id="taxToggleBtn">세금 적용</button>
+      <div style="flex:1"></div>
+      <div class="smallmuted" id="finalAmount">최종: 0원</div>
+    </div>
+    <div style="margin-top:10px; display:flex; gap:8px;">
+      <button class="btn" id="payCard">💳 카드</button>
+      <button class="btn" id="payCash">💵 현금</button>
+      <button class="btn" id="payPay">📱 페이</button>
+    </div>
+    <div style="margin-top:10px; display:flex; gap:8px;">
+      <button class="btn ghost" id="cancelCheckout">취소</button>
+    </div>
+  </div>
+</div>
+
+<div id="adminModal" class="modal" style="display:none">
+  <div class="panel">
+    <h3>관리자 모드</h3>
+    <div class="smallmuted">기본 설정</div>
+    <div style="margin-top:8px;">
+      <label>세금(%)</label>
+      <input id="adminTax" type="number" style="width:100%; padding:8px; margin-top:6px; border-radius:8px; border:1px solid #eee">
+    </div>
+    <div style="margin-top:8px; display:flex; gap:8px;">
+      <button class="btn ghost" id="toggleCouponAdmin">쿠폰 Off</button>
+      <button class="btn ghost" id="closeAdmin">닫기</button>
+    </div>
+
+    <h4 style="margin-top:12px">품절 관리</h4>
+    <div id="soldList" class="list"></div>
+
+    <h4 style="margin-top:8px">결제 기록</h4>
+    <div id="payRecords" class="list"></div>
+  </div>
+</div>
+
+<div id="pinModal" class="modal" style="display:none">
+  <div class="panel">
+    <h3>관리자 로그인</h3>
+    <input id="pinInput" type="password" placeholder="비밀번호 입력" style="width:100%; padding:10px; border-radius:8px; border:1px solid #eee">
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button class="btn primary" id="pinConfirm">확인</button>
+      <button class="btn ghost" id="pinCancel">취소</button>
+    </div>
+    <div id="pinMsg" class="smallmuted" style="margin-top:8px"></div>
+  </div>
+</div>
 
 <script>
-/* ------------- 메뉴 데이터 (기존과 동일) ------------- */
+/* ------------- 메뉴 데이터 ------------- */
 const MENU = {
   "코스": [
     {name:"소라토부부타코스", price:3000},
@@ -181,6 +284,12 @@ const MENU = {
     {name:"곱창 1인분", price:1280},
     {name:"낙지볶음", price:980}
   ],
+  "전": [ // ⭐ '전' 카테고리 추가
+    {name:"김치전", price:12000},
+    {name:"해물파전", price:15000},
+    {name:"모듬전", price:20000},
+    {name:"일반 부침개", price:9000}
+  ],
   "밥 요리":[
     {name:"원조김밥", price:580},
     {name:"김치김밥", price:680},
@@ -189,46 +298,25 @@ const MENU = {
     {name:"고추장불고기김밥", price:780},
     {name:"돌솥비빔밥", price:880},
     {name:"치즈 돌솥비빔밥", price:980},
-    {name:"불고기 돌솥비빔밥", price:1080},
-    {name:"불고기 치즈 돌솥비빔밥", price:1190},
-    {name:"흰밥", price:200},
-    {name:"흰밥 중", price:250},
-    {name:"흰밥 대", price:300}
+    {name:"흰밥", price:200}
   ],
-  "기타추가 메뉴":[ /* 비어있음 */ ],
   "맥주": [
     {name:"생맥주", price:390},
-    {name:"생맥주 중", price:490},
-    {name:"샹디가후", price:550},
-    {name:"병맥주", price:550},
-    {name:"논알콜 병맥주", price:390},
-    {name:"한국 맥주", price:590}
+    {name:"병맥주", price:550}
   ],
   "소주/사케": [
     {name:"참이슬", price:550},
-    {name:"처음처럼", price:550},
-    {name:"진로", price:500},
-    {name:"화요", price:1000},
     {name:"일품 진로", price:1500},
-    {name:"좋은데이", price:500},
-    {name:"청하", price:600},
-    {name:"매화수", price:600},
     {name:"사케", price:880}
   ],
   "음료": [
     {name:"콜라", price:200},
-    {name:"사이다", price:200},
-    {name:"환타", price:200},
-    {name:"냉수", price:100},
-    {name:"알로에", price:250},
-    {name:"식혜", price:250},
-    {name:"오렌지 주스", price:300},
-    {name:"포도 주스", price:300}
+    {name:"사이다", price:200}
   ],
-  "한국 소프트 드링크": [{name:"원기삼", price:500}, {name:"한국 소프트 드링크", price:350}]
 };
 
-/* ------------- Firebase 설정 & 앱 상태 (동일) ------------- */
+
+/* ------------- Firebase 설정 & 앱 상태 ------------- */
 
 // ⭐⭐⭐ 여기에 Firebase Config 객체를 삽입하세요 ⭐⭐⭐
 const firebaseConfig = {
@@ -239,6 +327,7 @@ const firebaseConfig = {
   messagingSenderId: "212043721578",
   appId: "1:212043721578:web:8843f0b70688ddd9a6d313"
 };
+
 let db = null;
 if(firebaseConfig.projectId) {
   firebase.initializeApp(firebaseConfig);
@@ -248,7 +337,6 @@ if(firebaseConfig.projectId) {
 }
 
 const DB_REF = 'pos_data_v2'; 
-
 let settings = { tax: 10, couponEnabled: true };
 let sold = {}; 
 let payments = []; 
@@ -257,29 +345,46 @@ let currentCategory = Object.keys(MENU)[0];
 let couponApplied = false;
 let currentSessionId = 'table_1'; 
 
-/* ------------- 유틸 (클라우드 동기화) (동일) ------------- */
+
+/* ------------- 유틸 & 헬퍼 함수 (앞으로 이동하여 정의 오류 방지) ------------- */
+
+function updateChips(){
+  // 칩(Chip)에 현재 세금 및 쿠폰 상태를 표시
+  couponChip.innerText = '쿠폰: ' + (settings.couponEnabled ? (couponApplied ? 'ON(적용중)' : 'OFF') : 'OFF');
+  taxChip.innerText = '세금: ' + settings.tax + '%';
+} 
+
+function nowStr(){
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+function fmt(n){ return n.toLocaleString() + '원'; }
+function saveGlobal(){ if(db) db.ref(DB_REF + '/global').set({ settings, sold }); }
+function saveOrder(){ if(db) db.ref(DB_REF + '/orders/' + currentSessionId).set({ items: order, couponApplied }); }
+function savePayment(record){ if(db) db.ref(DB_REF + '/payments').push(record); }
+
+/* ------------- 초기 로딩 & 데이터 관리 ------------- */
 
 function loadData(){
   document.getElementById('loadingOverlay').style.display = 'flex';
-  if(!db) {
-    initialRender();
-    document.getElementById('loadingOverlay').style.display = 'none';
-    return;
-  }
+  if(!db) { initialRender(); document.getElementById('loadingOverlay').style.display = 'none'; return; }
 
+  // 1. 글로벌 설정 (품절, 세금) 동기화
   db.ref(DB_REF + '/global').on('value', (snapshot) => {
     const globalData = snapshot.val() || { settings: { tax: 10, couponEnabled: true }, sold: {} };
     settings = globalData.settings || settings;
     sold = globalData.sold || {};
-    updateChips();
+    updateChips(); // ⭐ 함수가 먼저 정의되어 오류 방지
     renderMenu(); 
   });
 
+  // 2. 결제 기록 동기화
   db.ref(DB_REF + '/payments').on('value', (snapshot) => {
     const paymentObj = snapshot.val() || {};
     payments = Object.values(paymentObj).reverse(); 
   });
 
+  // 3. 현재 주문 동기화
   db.ref(DB_REF + '/orders/' + currentSessionId).on('value', (snapshot) => {
     const sessionData = snapshot.val();
     if (sessionData) {
@@ -297,26 +402,8 @@ function loadData(){
   });
 }
 
-function saveGlobal(){ 
-  if(db) db.ref(DB_REF + '/global').set({ settings, sold });
-}
 
-function saveOrder(){ 
-  if(db) db.ref(DB_REF + '/orders/' + currentSessionId).set({ items: order, couponApplied });
-}
-
-function savePayment(record){ 
-  if(db) db.ref(DB_REF + '/payments').push(record);
-}
-
-function nowStr(){
-  const d = new Date();
-  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
-}
-function fmt(n){ return n.toLocaleString() + '원'; }
-
-
-/* ------------- 렌더링 & 주문 로직 (동일) ------------- */
+/* ------------- 렌더링 & 주문 로직 ------------- */
 const peopleGrid = document.getElementById('peopleGrid');
 const title = document.getElementById('title');
 const subtitle = document.getElementById('subtitle');
@@ -348,7 +435,6 @@ function renderPeople(){
     peopleGrid.appendChild(btn);
   }
 }
-
 function renderTabs(){
   categoryTabs.innerHTML = '';
   Object.keys(MENU).forEach(cat => {
@@ -363,7 +449,6 @@ function renderTabs(){
     categoryTabs.appendChild(tab);
   });
 }
-
 function renderMenu(){
   menuArea.innerHTML = '';
   (MENU[currentCategory] || []).forEach(item => {
@@ -372,25 +457,19 @@ function renderMenu(){
     card.className = 'card' + (isSold ? ' sold' : '');
     card.innerHTML = `<div class="name">${item.name}</div>
                       <div class="price">${item.price.toLocaleString()}원</div>`;
-    
     card.onclick = () => {
-      if (isSold) {
-        alert('해당 메뉴는 현재 품절입니다.');
-        return;
-      }
+      if (isSold) { alert('해당 메뉴는 현재 품절입니다.'); return; }
       addOrder(item, currentCategory);
     };
     menuArea.appendChild(card);
   });
 }
-
 function addOrder(item, category){
   const id = Date.now() + Math.random().toString(36).slice(2,6);
   order.push({id, name:item.name, price:item.price, qty:1, time: nowStr(), category});
   saveOrder(); 
   renderOrder();
 }
-
 function renderOrder(){
   orderList.innerHTML = '';
   order.forEach((it, idx)=>{
@@ -405,24 +484,14 @@ function renderOrder(){
     const ctl = document.createElement('div'); ctl.className='qty';
     const minus = document.createElement('button'); minus.className='btn ghost'; minus.innerText='-';
     minus.onclick = ()=> { 
-      if(it.qty>1){ 
-        it.qty--; 
-      } else { 
-        order.splice(idx,1); 
-      } 
+      if(it.qty>1){ it.qty--; } else { order.splice(idx,1); } 
       saveOrder(); 
     };
     const q = document.createElement('div'); q.innerText = it.qty;
     const plus = document.createElement('button'); plus.className='btn ghost'; plus.innerText='+';
-    plus.onclick = ()=> { 
-      it.qty++; 
-      saveOrder(); 
-    };
+    plus.onclick = ()=> { it.qty++; saveOrder(); };
     const del = document.createElement('button'); del.className='btn'; del.style.background='#ffcccc'; del.style.color='#c62828'; del.innerText='X';
-    del.onclick = ()=> { 
-      order.splice(idx,1); 
-      saveOrder(); 
-    };
+    del.onclick = ()=> { order.splice(idx,1); saveOrder(); };
     ctl.appendChild(minus); ctl.appendChild(q); ctl.appendChild(plus); ctl.appendChild(del);
     right.appendChild(top); right.appendChild(ctl);
     div.appendChild(left); div.appendChild(right);
@@ -430,25 +499,32 @@ function renderOrder(){
   });
   updateSumDisplay();
 }
+function calcSubtotal(){ return order.reduce((sum, item) => sum + (item.price * item.qty), 0); }
 
-function calcSubtotal(){
-  return order.reduce((sum, item) => sum + (item.price * item.qty), 0);
-}
-
+/* ------------- 쿠폰 로직: '전' 카테고리 50% 할인 적용 ------------- */
 function computeCoupon(){
   let discount = 0;
   let idx = -1;
   
+  // ⭐ 할인 대상 카테고리를 '전'으로 설정 (메뉴 데이터와 일치해야 함)
+  const TARGET_CATEGORY = "전"; 
+  
   if(couponApplied && order.length > 0){
-    // 가장 비싼 단일 품목 50% 할인 (기존 로직 유지)
+    
     let maxPrice = -1;
+    let targetIdxInOrder = -1;
+
+    // '전' 카테고리 중 가장 비싼 단일 품목을 찾음
     order.forEach((item, index) => {
-      if(item.price > maxPrice){
+      if(item.category === TARGET_CATEGORY && item.price > maxPrice){
         maxPrice = item.price;
-        idx = index;
+        targetIdxInOrder = index;
       }
     });
-    if(idx !== -1){
+    
+    if(targetIdxInOrder !== -1){
+      idx = targetIdxInOrder;
+      // 찾은 가장 비싼 '전' 메뉴에 50% 할인 적용
       discount = Math.round(order[idx].price * 0.5);
     }
   }
@@ -460,24 +536,19 @@ function updateSumDisplay(){
   const {discount} = computeCoupon();
   const display = sub - discount;
   sumDisplay.innerText = display.toLocaleString() + '원';
-  couponChip.innerText = '쿠폰: ' + (settings.couponEnabled ? (couponApplied ? 'ON(적용중)' : 'ON') : 'OFF');
+  couponChip.innerText = '쿠폰: ' + (settings.couponEnabled ? (couponApplied ? 'ON(적용중)' : 'OFF') : 'OFF');
   taxChip.innerText = '세금: ' + settings.tax + '%';
   document.getElementById('couponBtn').innerText = couponApplied ? '쿠폰 해제' : '쿠폰 적용';
 }
 
-document.getElementById('clearBtn').onclick = ()=> { 
-  order=[]; 
-  couponApplied=false; 
-  saveOrder(); 
-};
-
+document.getElementById('clearBtn').onclick = ()=> { order=[]; couponApplied=false; saveOrder(); };
 document.getElementById('couponBtn').onclick = ()=> {
   if(!settings.couponEnabled){ alert('관리자에서 쿠폰이 비활성화되어 있습니다.'); return; }
   couponApplied = !couponApplied;
   saveOrder(); 
 };
 
-/* 체크아웃 로직 (동일) */
+/* ------------- 체크아웃 로직 ------------- */
 const checkoutModal = document.getElementById('checkoutModal');
 const checkoutSummary = document.getElementById('checkoutSummary');
 const finalAmount = document.getElementById('finalAmount');
@@ -494,11 +565,11 @@ function openCheckout(){
   
   checkoutSummary.innerHTML = '';
   const sub = calcSubtotal();
-  const {discount} = computeCoupon();
+  const {discount, idx} = computeCoupon();
   checkoutSummary.innerHTML += `<div class="record"><div>소계</div><div>${fmt(sub)}</div></div>`;
   if(discount>0){
-    const it = order[idx];
-    checkoutSummary.innerHTML += `<div class="record" style="color:var(--danger)"><div>쿠폰 할인(50%)</div><div>-${fmt(discount)}</div></div>`;
+    const item_name = order[idx] ? order[idx].name : '할인 대상 품목';
+    checkoutSummary.innerHTML += `<div class="record" style="color:var(--danger)"><div>쿠폰 할인(50% on ${item_name})</div><div>-${fmt(discount)}</div></div>`;
   } else {
     checkoutSummary.innerHTML += `<div class="record"><div class="smallmuted">쿠폰 미적용</div><div>-</div></div>`;
   }
@@ -547,7 +618,7 @@ function processPayment(method){
 
 document.getElementById('cancelCheckout').onclick = ()=> checkoutModal.style.display='none';
 
-/* 관리자 로직 (오류 수정 및 동기화 유지) */
+/* ------------- 관리자 로직 ------------- */
 const pinModal = document.getElementById('pinModal');
 const pinInput = document.getElementById('pinInput');
 const pinConfirm = document.getElementById('pinConfirm');
@@ -639,8 +710,9 @@ function renderPayments(){
   });
 }
 
+/* ------------- 초기화 및 이벤트 리스너 ------------- */
 function initialRender(){
-  updateChips();
+  updateChips(); // ⭐ 이제 이 함수는 항상 정의된 상태입니다.
   renderPeople();
   renderTabs();
   renderMenu();
@@ -656,10 +728,10 @@ couponChip.onclick = ()=> {
   updateSumDisplay();
 };
 
+// 관리자 모드 PIN 입력 이벤트 (화면 제목 길게 누르기)
 let pressTimer;
 title.addEventListener('touchstart', ()=> { pressTimer = setTimeout(()=> showPin(), 1000); });
 title.addEventListener('touchend', ()=> clearTimeout(pressTimer));
 </script>
 </body>
 </html>
-
