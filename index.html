@@ -3,154 +3,170 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>클라우드 POS (Free Tier)</title>
+<title>클라우드 POS (UI 개선)</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
 <style>
   :root{
-    --bg:#ffffff; --card:#fff; --muted:#666;
-    --accent:#2b8cff; --danger:#e53935; --ok:#4CAF50;
-    --shadow:0 4px 12px rgba(0,0,0,0.06);
+    /* 색상 팔레트 변경 */
+    --bg:#f7f7f9; /* 밝고 부드러운 배경 */
+    --card:#ffffff; 
+    --muted:#888;
+    --accent:#007aff; /* 산뜻한 파란색 강조 */
+    --danger:#ff3b30; /* 빨간색 */
+    --ok:#34c759; /* 초록색 */
+    --shadow:0 6px 16px rgba(0,0,0,0.08); /* 부드러운 그림자 */
     font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-size: 14px; /* 기본 폰트 크기 조정 */
   }
   html,body{height:100%; margin:0; background:var(--bg); color:#111;}
-  .app{max-width:420px; margin:0 auto; padding:12px 12px 84px;}
-  header{display:flex; align-items:center; justify-content:space-between; gap:8px}
-  h1{font-size:18px; margin:8px 0;}
-  .step{font-size:13px; color:var(--muted)}
-  .people-grid{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
-  .pbtn{flex:1 0 30%; padding:16px; border-radius:12px; text-align:center; font-size:18px; background:#f6f6f6; border:1px solid #eee; box-shadow:var(--shadow); cursor:pointer;}
-  .pbtn.admin{background:#ffe; color:#000; border:1px dashed #ccc;}
-  .tabs{display:flex; gap:6px; overflow:auto; margin:12px 0 8px;}
-  .tab{flex:0 0 auto; padding:8px 12px; border-radius:10px; background:#f4f4f4; cursor:pointer; white-space:nowrap;}
-  .tab.active{background:var(--accent); color:#fff; font-weight:600;}
-  .menu-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px;}
-  .card{background:#fff; border-radius:12px; padding:12px; text-align:center; box-shadow:var(--shadow); cursor:pointer; min-height:64px; display:flex; flex-direction:column; justify-content:center;}
-  .card.sold{opacity:0.45; filter:grayscale(0.2); cursor:not-allowed;}
-  .card .name{font-size:14px; margin-bottom:6px}
-  .card .price{font-size:13px; color:var(--muted)}
-  .order-box{background:#fff; border-radius:12px; padding:10px; box-shadow:var(--shadow); margin-top:10px;}
-  .order-item{display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid #f0f0f0;}
+  .app{max-width:480px; margin:0 auto; padding:12px 12px 84px;}
+  header{display:flex; align-items:center; justify-content:space-between; padding:4px 0 8px;}
+  h1{font-size:22px; margin:0;}
+  .step{font-size:14px; color:var(--muted); margin-top:2px;}
+  
+  /* 인원수/테이블 카드 스타일 강화 */
+  .people-grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:16px;}
+  .pbtn{
+    padding:20px 16px; 
+    border-radius:16px; 
+    text-align:center; 
+    font-size:20px; 
+    font-weight: 600;
+    background:var(--card); 
+    border:none; 
+    box-shadow:var(--shadow); 
+    cursor:pointer;
+    transition: transform 0.1s;
+  }
+  .pbtn:active { transform: scale(0.98); }
+  .pbtn.admin{background:#fff0e6; color:#a0522d; border:1px solid #ffccaa;}
+  
+  /* 카테고리 탭 스타일 */
+  .tabs{display:flex; gap:8px; overflow-x:scroll; margin:16px 0 12px; padding-bottom: 8px;}
+  .tabs::-webkit-scrollbar { display: none; } /* 스크롤바 숨기기 */
+  .tab{
+    flex:0 0 auto; 
+    padding:8px 16px; 
+    border-radius:20px; 
+    background:#e5e5ea; /* 비활성 배경 */
+    color:#333;
+    cursor:pointer; 
+    white-space:nowrap;
+    font-size:14px;
+    transition: all 0.2s;
+  }
+  .tab.active{
+    background:var(--accent); 
+    color:var(--card); 
+    font-weight:600;
+    box-shadow: 0 2px 6px rgba(0, 122, 255, 0.4);
+  }
+  
+  /* 메뉴 카드 스타일 */
+  .menu-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;}
+  .card{
+    background:var(--card); 
+    border-radius:16px; 
+    padding:16px; 
+    text-align:left;
+    box-shadow:var(--shadow); 
+    cursor:pointer; 
+    min-height:80px; 
+    display:flex; 
+    flex-direction:column; 
+    justify-content:space-between;
+    transition: opacity 0.3s;
+  }
+  .card:active:not(.sold) { background: #f0f0f5; }
+  .card.sold{
+    opacity:0.6; 
+    filter:grayscale(0.3); 
+    cursor:not-allowed;
+    border: 1px dashed #ccc;
+  }
+  .card .name{font-size:16px; font-weight: 600; margin-bottom:4px; line-height: 1.3;}
+  .card .price{font-size:15px; color:var(--accent); font-weight: 700;}
+  
+  /* 주문 목록 스타일 */
+  .order-box{background:var(--card); border-radius:16px; padding:16px; box-shadow:var(--shadow); margin-top:20px;}
+  .order-item{display:flex; justify-content:space-between; gap:10px; padding:12px 0; border-bottom:1px solid #f0f0f5; align-items:center;}
   .order-item:last-child{border-bottom:0;}
-  .small{font-size:12px; color:var(--muted)}
-  .qty{display:flex; gap:6px; align-items:center;}
-  .btn{padding:10px 12px; border-radius:10px; border:none; cursor:pointer;}
-  .btn.primary{background:var(--accent); color:#fff; width:100%;}
-  .btn.ghost{background:#f4f4f4;}
-  .bottom-bar{position:fixed; left:0; right:0; bottom:0; display:flex; gap:8px; padding:10px; background:#fff; border-top:1px solid #eee; justify-content:center; box-shadow:0 -6px 18px rgba(0,0,0,0.06);}
-  .total{font-weight:700; font-size:16px;}
-  .controls{display:flex; gap:8px; align-items:center;}
-  .top-right{display:flex; gap:8px; align-items:center;}
-  .chip{padding:6px 8px; border-radius:10px; background:#f4f4f4; font-size:13px;}
-  .badge{background:var(--ok); color:#fff; padding:2px 6px; border-radius:8px; font-size:12px;}
-  /* modal */
-  .modal{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.35); z-index:50;}
-  .modal .panel{width:92%; max-width:420px; background:#fff; border-radius:12px; padding:12px; box-shadow:var(--shadow);}
-  .admin-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;}
-  .list{max-height:48vh; overflow:auto; padding:8px;}
-  .record{padding:8px; border-bottom:1px solid #f0f0f0;}
-  .smallmuted{font-size:12px; color:var(--muted)}
-  .loading-overlay { position: fixed; inset: 0; background: rgba(255, 255, 255, 0.8); display: flex; align-items: center; justify-content: center; z-index: 100; font-size: 1.2em; }
-  @media(min-width:800px){ .app{margin:12px auto;} }
+  .small{font-size:13px; color:var(--muted)}
+  .qty{display:flex; gap:8px; align-items:center;}
+  
+  /* 공통 버튼 스타일 */
+  .btn{
+    padding:10px 16px; 
+    border-radius:12px; 
+    border:none; 
+    cursor:pointer;
+    font-weight: 500;
+    transition: background-color 0.2s;
+  }
+  .btn.primary{
+    background:var(--accent); 
+    color:var(--card); 
+    width:100%;
+    font-size: 16px;
+    box-shadow: 0 4px 8px rgba(0, 122, 255, 0.3);
+  }
+  .btn.ghost{
+    background:#e5e5ea;
+    color: #333;
+  }
+  .btn.ghost:hover { background: #dcdce2; }
+  
+  /* 하단 바 스타일 */
+  .bottom-bar{
+    position:fixed; left:0; right:0; bottom:0; 
+    display:flex; gap:12px; padding:12px 16px; 
+    background:var(--card); 
+    border-top:1px solid #eee; 
+    justify-content:center; 
+    box-shadow:0 -8px 20px rgba(0,0,0,0.05);
+  }
+  .total{font-weight:800; font-size:24px; color:#111;}
+  
+  /* 칩/뱃지 스타일 */
+  .chip{
+    padding:8px 12px; 
+    border-radius:16px; 
+    background:#e5e5ea; 
+    font-size:13px;
+    color: #555;
+    cursor: pointer;
+  }
+  .badge{
+    background:var(--ok); 
+    color:var(--card); 
+    padding:4px 8px; 
+    border-radius:10px; 
+    font-size:12px;
+    font-weight: 600;
+  }
+  
+  /* 모달 스타일 */
+  .modal{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.5); z-index:50;}
+  .modal .panel{width:92%; max-width:400px; background:var(--card); border-radius:16px; padding:20px; box-shadow:0 10px 30px rgba(0,0,0,0.15);}
+  h3{font-size: 20px; margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px;}
+  .modal input {
+    padding:12px; border-radius:12px; border:1px solid #ddd;
+    font-size: 16px;
+  }
+  .pin-input-group {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  
+  /* 리스트 & 레코드 */
+  .list{max-height:45vh; overflow-y:auto; padding-right: 4px; border-radius: 8px;}
+  .record{padding:10px; border-bottom:1px solid #f0f0f5; display: flex; justify-content: space-between; align-items: center;}
+  .record:last-child { border-bottom: none; }
+  .smallmuted{font-size:13px; color:var(--muted)}
+  
+  /* 로딩 오버레이 */
+  .loading-overlay { background: rgba(255, 255, 255, 0.95); font-weight: 600; }
 </style>
-</head>
-<body>
-<div id="loadingOverlay" class="loading-overlay">데이터 로드 중...</div>
-<div class="app" id="app">
-  <header>
-    <div>
-      <h1 id="title">인원수 선택</h1>
-      <div class="step" id="subtitle">관리자: 인원수 0 선택</div>
-    </div>
-    <div class="top-right">
-      <div class="chip" id="couponChip">쿠폰: OFF</div>
-      <div class="chip" id="taxChip">세금: 0%</div>
-    </div>
-  </header>
-
-    <div id="peopleScreen">
-    <div class="people-grid" id="peopleGrid"></div>
-  </div>
-
-    <div id="orderScreen" style="display:none">
-    <div class="tabs" id="categoryTabs"></div>
-    <div id="menuArea" class="menu-grid"></div>
-
-    <div class="order-box" id="orderBox">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div><strong>주문 목록</strong><div class="small">추가된 시간 표시</div></div>
-        <div class="controls">
-          <button class="btn ghost" id="clearBtn">초기화</button>
-          <button class="btn ghost" id="couponBtn">쿠폰 적용</button>
-        </div>
-      </div>
-      <div class="list" id="orderList"></div>
-    </div>
-  </div>
-</div>
-
-<div class="bottom-bar">
-  <div style="flex:1; display:flex; flex-direction:column; gap:6px; justify-content:center;">
-    <div class="smallmuted">합계</div>
-    <div class="total" id="sumDisplay">0원</div>
-  </div>
-  <div style="width:42%; display:flex; flex-direction:column; gap:6px;">
-    <button class="btn primary" id="checkoutBtn">결제</button>
-  </div>
-</div>
-
-<div id="checkoutModal" class="modal" style="display:none">
-  <div class="panel">
-    <h3>결제 확인</h3>
-    <div id="checkoutSummary" class="list"></div>
-    <div style="display:flex; gap:8px; margin-top:8px;">
-      <button class="btn ghost" id="taxToggleBtn">세금 적용</button>
-      <div style="flex:1"></div>
-      <div class="smallmuted" id="finalAmount">최종: 0원</div>
-    </div>
-    <div style="margin-top:10px; display:flex; gap:8px;">
-      <button class="btn" id="payCard">💳 카드</button>
-      <button class="btn" id="payCash">💵 현금</button>
-      <button class="btn" id="payPay">📱 페이</button>
-    </div>
-    <div style="margin-top:10px; display:flex; gap:8px;">
-      <button class="btn ghost" id="cancelCheckout">취소</button>
-    </div>
-  </div>
-</div>
-
-<div id="adminModal" class="modal" style="display:none">
-  <div class="panel">
-    <h3>관리자 모드</h3>
-    <div class="smallmuted">기본 설정</div>
-    <div style="margin-top:8px;">
-      <label>세금(%)</label>
-      <input id="adminTax" type="number" style="width:100%; padding:8px; margin-top:6px; border-radius:8px; border:1px solid #eee">
-    </div>
-    <div style="margin-top:8px; display:flex; gap:8px;">
-      <button class="btn ghost" id="toggleCouponAdmin">쿠폰 Off</button>
-      <button class="btn ghost" id="closeAdmin">닫기</button>
-    </div>
-
-    <h4 style="margin-top:12px">품절 관리</h4>
-    <div id="soldList" class="list"></div>
-
-    <h4 style="margin-top:8px">결제 기록</h4>
-    <div id="payRecords" class="list"></div>
-  </div>
-</div>
-
-<div id="pinModal" class="modal" style="display:none">
-  <div class="panel">
-    <h3>관리자 로그인</h3>
-    <input id="pinInput" type="password" placeholder="비밀번호 입력" style="width:100%; padding:10px; border-radius:8px; border:1px solid #eee">
-    <div style="display:flex; gap:8px; margin-top:8px;">
-      <button class="btn primary" id="pinConfirm">확인</button>
-      <button class="btn ghost" id="pinCancel">취소</button>
-    </div>
-    <div id="pinMsg" class="smallmuted" style="margin-top:8px"></div>
-  </div>
-</div>
 
 <script>
 /* ------------- 메뉴 데이터 (기존과 동일) ------------- */
@@ -165,20 +181,54 @@ const MENU = {
     {name:"곱창 1인분", price:1280},
     {name:"낙지볶음", price:980}
   ],
-  // ... (나머지 메뉴 데이터 유지)
+  "밥 요리":[
+    {name:"원조김밥", price:580},
+    {name:"김치김밥", price:680},
+    {name:"참치김밥", price:680},
+    {name:"불고기김밥", price:780},
+    {name:"고추장불고기김밥", price:780},
+    {name:"돌솥비빔밥", price:880},
+    {name:"치즈 돌솥비빔밥", price:980},
+    {name:"불고기 돌솥비빔밥", price:1080},
+    {name:"불고기 치즈 돌솥비빔밥", price:1190},
+    {name:"흰밥", price:200},
+    {name:"흰밥 중", price:250},
+    {name:"흰밥 대", price:300}
+  ],
+  "기타추가 메뉴":[ /* 비어있음 */ ],
+  "맥주": [
+    {name:"생맥주", price:390},
+    {name:"생맥주 중", price:490},
+    {name:"샹디가후", price:550},
+    {name:"병맥주", price:550},
+    {name:"논알콜 병맥주", price:390},
+    {name:"한국 맥주", price:590}
+  ],
+  "소주/사케": [
+    {name:"참이슬", price:550},
+    {name:"처음처럼", price:550},
+    {name:"진로", price:500},
+    {name:"화요", price:1000},
+    {name:"일품 진로", price:1500},
+    {name:"좋은데이", price:500},
+    {name:"청하", price:600},
+    {name:"매화수", price:600},
+    {name:"사케", price:880}
+  ],
+  "음료": [
+    {name:"콜라", price:200},
+    {name:"사이다", price:200},
+    {name:"환타", price:200},
+    {name:"냉수", price:100},
+    {name:"알로에", price:250},
+    {name:"식혜", price:250},
+    {name:"오렌지 주스", price:300},
+    {name:"포도 주스", price:300}
+  ],
   "한국 소프트 드링크": [{name:"원기삼", price:500}, {name:"한국 소프트 드링크", price:350}]
 };
-MENU["맥주"] = [
-  {name:"생맥주", price:390},
-  {name:"생맥주 중", price:490},
-  {name:"샹디가후", price:550},
-  {name:"병맥주", price:550},
-  {name:"논알콜 병맥주", price:390},
-  {name:"한국 맥주", price:590}
-];
-// ... (나머지 음료 데이터 유지)
 
-/* ------------- Firebase 설정 & 앱 상태 ------------- */
+/* ------------- Firebase 설정 & 앱 상태 (동일) ------------- */
 
 // ⭐⭐⭐ 여기에 Firebase Config 객체를 삽입하세요 ⭐⭐⭐
 const firebaseConfig = {
@@ -196,7 +246,7 @@ if(firebaseConfig.projectId) {
   console.error("Firebase 설정이 누락되었습니다. 클라우드 동기화가 작동하지 않습니다.");
 }
 
-const DB_REF = 'pos_data_v2'; // Firebase 데이터베이스 루트 경로
+const DB_REF = 'pos_data_v2'; 
 
 let settings = { tax: 10, couponEnabled: true };
 let sold = {}; 
@@ -204,11 +254,10 @@ let payments = [];
 let order = []; 
 let currentCategory = Object.keys(MENU)[0];
 let couponApplied = false;
-let currentSessionId = 'table_1'; // 초기 세션 ID
+let currentSessionId = 'table_1'; 
 
-/* ------------- 유틸 (클라우드 동기화) ------------- */
+/* ------------- 유틸 (클라우드 동기화) (동일) ------------- */
 
-/* 데이터 로드 및 실시간 리스너 설정 */
 function loadData(){
   document.getElementById('loadingOverlay').style.display = 'flex';
   if(!db) {
@@ -217,22 +266,19 @@ function loadData(){
     return;
   }
 
-  // 1. 설정 및 품절 목록 리스너 (글로벌 설정 동기화)
   db.ref(DB_REF + '/global').on('value', (snapshot) => {
     const globalData = snapshot.val() || { settings: { tax: 10, couponEnabled: true }, sold: {} };
     settings = globalData.settings || settings;
     sold = globalData.sold || {};
     updateChips();
-    renderMenu(); // 품절 상태 반영
+    renderMenu(); 
   });
 
-  // 2. 결제 기록 리스너
   db.ref(DB_REF + '/payments').on('value', (snapshot) => {
     const paymentObj = snapshot.val() || {};
     payments = Object.values(paymentObj).reverse(); 
   });
 
-  // 3. 현재 주문 리스너 (선택된 세션)
   db.ref(DB_REF + '/orders/' + currentSessionId).on('value', (snapshot) => {
     const sessionData = snapshot.val();
     if (sessionData) {
@@ -240,7 +286,6 @@ function loadData(){
       couponApplied = sessionData.couponApplied || false;
       if(document.getElementById('orderScreen').style.display !== 'none') renderOrder();
     } else if(document.getElementById('orderScreen').style.display !== 'none') {
-      // 세션이 클라우드에서 제거(결제 완료)되었으면 로컬도 초기화
       order = [];
       couponApplied = false;
       renderOrder();
@@ -251,7 +296,6 @@ function loadData(){
   });
 }
 
-/* 데이터 저장 함수 */
 function saveGlobal(){ 
   if(db) db.ref(DB_REF + '/global').set({ settings, sold });
 }
@@ -264,16 +308,24 @@ function savePayment(record){
   if(db) db.ref(DB_REF + '/payments').push(record);
 }
 
-/* 시간/화폐 포맷 유틸리티 유지 */
 function nowStr(){
   const d = new Date();
   return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
 }
 function fmt(n){ return n.toLocaleString() + '원'; }
 
-/* ------------- 렌더링 & 주문 로직 ------------- */
+
+/* ------------- 렌더링 & 주문 로직 (동일) ------------- */
 const peopleGrid = document.getElementById('peopleGrid');
-//... (다른 DOM 요소 변수들 유지)
+const title = document.getElementById('title');
+const subtitle = document.getElementById('subtitle');
+const categoryTabs = document.getElementById('categoryTabs');
+const menuArea = document.getElementById('menuArea');
+const orderList = document.getElementById('orderList');
+const sumDisplay = document.getElementById('sumDisplay');
+const couponChip = document.getElementById('couponChip');
+const taxChip = document.getElementById('taxChip');
+
 
 function renderPeople(){
   peopleGrid.innerHTML = '';
@@ -284,32 +336,60 @@ function renderPeople(){
     btn.onclick = ()=> {
       if(i===0) showPin();
       else {
-        // 세션 ID 변경 및 리스너 재설정 (Firebase가 처리)
         currentSessionId = 'table_' + i; 
-        
-        // 페이지 전환 후 Firebase 리스너가 해당 테이블의 최신 주문을 가져와서 renderOrder를 호출함
         document.getElementById('peopleScreen').style.display='none';
         document.getElementById('orderScreen').style.display='block';
         title.innerText = i + '명 주문';
         subtitle.innerText = '카테고리에서 메뉴를 선택하세요';
-        
-        loadData(); // 새로운 currentSessionId로 리스너를 다시 설정 (필요 시)
+        loadData(); 
       }
     };
     peopleGrid.appendChild(btn);
   }
 }
-//... (renderTabs, renderMenu 함수 유지)
 
-/* 주문 추가 */
+function renderTabs(){
+  categoryTabs.innerHTML = '';
+  Object.keys(MENU).forEach(cat => {
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (cat === currentCategory ? ' active' : '');
+    tab.innerText = cat;
+    tab.onclick = () => {
+      currentCategory = cat;
+      renderTabs();
+      renderMenu();
+    };
+    categoryTabs.appendChild(tab);
+  });
+}
+
+function renderMenu(){
+  menuArea.innerHTML = '';
+  (MENU[currentCategory] || []).forEach(item => {
+    const isSold = sold[item.name];
+    const card = document.createElement('div');
+    card.className = 'card' + (isSold ? ' sold' : '');
+    card.innerHTML = `<div class="name">${item.name}</div>
+                      <div class="price">${item.price.toLocaleString()}원</div>`;
+    
+    card.onclick = () => {
+      if (isSold) {
+        alert('해당 메뉴는 현재 품절입니다.');
+        return;
+      }
+      addOrder(item, currentCategory);
+    };
+    menuArea.appendChild(card);
+  });
+}
+
 function addOrder(item, category){
   const id = Date.now() + Math.random().toString(36).slice(2,6);
   order.push({id, name:item.name, price:item.price, qty:1, time: nowStr(), category});
-  saveOrder(); // 클라우드 동기화
+  saveOrder(); 
   renderOrder();
 }
 
-/* 주문 목록 렌더링 및 수량/삭제 처리 (수정: saveOrder 추가) */
 function renderOrder(){
   orderList.innerHTML = '';
   order.forEach((it, idx)=>{
@@ -323,27 +403,24 @@ function renderOrder(){
     const top = document.createElement('div'); top.innerText = (it.price*it.qty).toLocaleString() + '원';
     const ctl = document.createElement('div'); ctl.className='qty';
     const minus = document.createElement('button'); minus.className='btn ghost'; minus.innerText='-';
-    // 수량 감소
     minus.onclick = ()=> { 
       if(it.qty>1){ 
         it.qty--; 
       } else { 
         order.splice(idx,1); 
       } 
-      saveOrder(); // 클라우드 동기화
+      saveOrder(); 
     };
     const q = document.createElement('div'); q.innerText = it.qty;
     const plus = document.createElement('button'); plus.className='btn ghost'; plus.innerText='+';
-    // 수량 증가
     plus.onclick = ()=> { 
       it.qty++; 
-      saveOrder(); // 클라우드 동기화
+      saveOrder(); 
     };
-    const del = document.createElement('button'); del.className='btn'; del.style.background='#ffebee'; del.style.color='#c62828'; del.innerText='삭제';
-    // 삭제
+    const del = document.createElement('button'); del.className='btn'; del.style.background='#ffcccc'; del.style.color='#c62828'; del.innerText='X';
     del.onclick = ()=> { 
       order.splice(idx,1); 
-      saveOrder(); // 클라우드 동기화
+      saveOrder(); 
     };
     ctl.appendChild(minus); ctl.appendChild(q); ctl.appendChild(plus); ctl.appendChild(del);
     right.appendChild(top); right.appendChild(ctl);
@@ -353,7 +430,29 @@ function renderOrder(){
   updateSumDisplay();
 }
 
-//... (calcSubtotal, computeCoupon 함수 유지)
+function calcSubtotal(){
+  return order.reduce((sum, item) => sum + (item.price * item.qty), 0);
+}
+
+function computeCoupon(){
+  let discount = 0;
+  let idx = -1;
+  
+  if(couponApplied && order.length > 0){
+    // 가장 비싼 단일 품목 50% 할인 (기존 로직 유지)
+    let maxPrice = -1;
+    order.forEach((item, index) => {
+      if(item.price > maxPrice){
+        maxPrice = item.price;
+        idx = index;
+      }
+    });
+    if(idx !== -1){
+      discount = Math.round(order[idx].price * 0.5);
+    }
+  }
+  return {discount, idx};
+}
 
 function updateSumDisplay(){
   const sub = calcSubtotal();
@@ -365,56 +464,56 @@ function updateSumDisplay(){
   document.getElementById('couponBtn').innerText = couponApplied ? '쿠폰 해제' : '쿠폰 적용';
 }
 
-/* 초기화 */
 document.getElementById('clearBtn').onclick = ()=> { 
   order=[]; 
   couponApplied=false; 
-  saveOrder(); // 클라우드 동기화
+  saveOrder(); 
 };
 
-/* 쿠폰 버튼 */
 document.getElementById('couponBtn').onclick = ()=> {
   if(!settings.couponEnabled){ alert('관리자에서 쿠폰이 비활성화되어 있습니다.'); return; }
   couponApplied = !couponApplied;
-  saveOrder(); // 클라우드 동기화
+  saveOrder(); 
 };
 
-/* 체크아웃 UI (오류 해결: 버튼 텍스트 업데이트 로직 추가) */
+/* 체크아웃 로직 (동일) */
 const checkoutModal = document.getElementById('checkoutModal');
 const checkoutSummary = document.getElementById('checkoutSummary');
 const finalAmount = document.getElementById('finalAmount');
 const taxToggleBtn = document.getElementById('taxToggleBtn');
 let checkoutTaxOn = true; 
 
+document.getElementById('checkoutBtn').onclick = ()=> {
+  if(order.length===0){ alert('주문 항목이 없습니다.'); return; }
+  openCheckout();
+};
+
 function openCheckout(){
-  // 오류 해결 2: 버튼 텍스트를 현재 상태에 맞춰 업데이트
   taxToggleBtn.innerText = checkoutTaxOn ? '세금 적용' : '세금 미적용';
   
   checkoutSummary.innerHTML = '';
   const sub = calcSubtotal();
-  const {discount, idx} = computeCoupon();
-  checkoutSummary.innerHTML += `<div class="record"><div>소계: ${fmt(sub)}</div></div>`;
+  const {discount} = computeCoupon();
+  checkoutSummary.innerHTML += `<div class="record"><div>소계</div><div>${fmt(sub)}</div></div>`;
   if(discount>0){
     const it = order[idx];
-    checkoutSummary.innerHTML += `<div class="record"><div>쿠폰 할인(전 50%): -${fmt(discount)} (${it.name})</div></div>`;
+    checkoutSummary.innerHTML += `<div class="record" style="color:var(--danger)"><div>쿠폰 할인(50%)</div><div>-${fmt(discount)}</div></div>`;
   } else {
-    checkoutSummary.innerHTML += `<div class="record"><div class="smallmuted">쿠폰 미적용</div></div>`;
+    checkoutSummary.innerHTML += `<div class="record"><div class="smallmuted">쿠폰 미적용</div><div>-</div></div>`;
   }
   
   const taxAmt = checkoutTaxOn ? Math.round((sub - discount) * (settings.tax/100)) : 0;
-  checkoutSummary.innerHTML += `<div class="record"><div>세금(${settings.tax}%): ${fmt(taxAmt)}</div></div>`;
+  checkoutSummary.innerHTML += `<div class="record"><div>세금(${settings.tax}%)</div><div>${fmt(taxAmt)}</div></div>`;
   const total = (sub - discount) + taxAmt;
   finalAmount.innerText = '최종: ' + total.toLocaleString() + '원';
   checkoutModal.style.display = 'flex';
 }
 
-/* 세금 토글 */
 taxToggleBtn.onclick = ()=> {
   checkoutTaxOn = !checkoutTaxOn;
   openCheckout(); 
 };
 
-/* 결제 처리 */
 document.getElementById('payCard').onclick = ()=> processPayment('카드');
 document.getElementById('payCash').onclick = ()=> processPayment('현금');
 document.getElementById('payPay').onclick = ()=> processPayment('페이');
@@ -426,7 +525,6 @@ function processPayment(method){
   const total = (sub - discount) + taxAmt;
   const timestamp = new Date().toISOString();
   
-  // 결제 기록을 클라우드에 저장
   savePayment({
     time: timestamp,
     items: JSON.parse(JSON.stringify(order)),
@@ -437,7 +535,6 @@ function processPayment(method){
     method: method
   });
   
-  // 주문 초기화 및 세션 제거 (다른 기기 동기화)
   order = [];
   couponApplied = false;
   if(db) db.ref(DB_REF + '/orders/' + currentSessionId).remove();
@@ -447,16 +544,18 @@ function processPayment(method){
   alert('결제 완료: ' + total.toLocaleString() + '원 (' + method + ')');
 }
 
-/* 체크아웃 취소 */
 document.getElementById('cancelCheckout').onclick = ()=> checkoutModal.style.display='none';
 
-/* ------------- 관리자(PIN) & 모드 ------------- */
-//... (pinModal 관련 변수 유지)
+/* 관리자 로직 (오류 수정 및 동기화 유지) */
+const pinModal = document.getElementById('pinModal');
+const pinInput = document.getElementById('pinInput');
+const pinConfirm = document.getElementById('pinConfirm');
+const pinCancel = document.getElementById('pinCancel');
+const pinMsg = document.getElementById('pinMsg');
 
 function showPin(){ pinModal.style.display='flex'; pinInput.value=''; pinMsg.innerText=''; pinInput.focus(); }
 pinCancel.onclick = ()=> pinModal.style.display='none';
 
-// 오류 해결 1: 잘못된 PIN 입력 시 모달을 닫지 않고 재시도 가능하도록 수정
 pinConfirm.onclick = ()=> {
   if(pinInput.value === '1225'){ 
     pinModal.style.display='none'; 
@@ -469,8 +568,12 @@ pinConfirm.onclick = ()=> {
   }
 };
 
-/* 관리자 UI */
-//... (adminModal 관련 변수 유지)
+const adminModal = document.getElementById('adminModal');
+const adminTax = document.getElementById('adminTax');
+const closeAdmin = document.getElementById('closeAdmin');
+const soldList = document.getElementById('soldList');
+const payRecords = document.getElementById('payRecords');
+const toggleCouponAdmin = document.getElementById('toggleCouponAdmin');
 
 function openAdmin(){
   adminModal.style.display='flex';
@@ -480,7 +583,6 @@ function openAdmin(){
   renderPayments();
 }
 
-// 오류 해결 3: 세금 설정 시 유효성 검사 추가 및 클라우드 동기화
 closeAdmin.onclick = ()=> { 
   const newTax = Number(adminTax.value);
   
@@ -491,31 +593,29 @@ closeAdmin.onclick = ()=> {
   }
 
   settings.tax = newTax; 
-  saveGlobal(); // 클라우드 동기화
+  saveGlobal(); 
   adminModal.style.display='none'; 
   updateSumDisplay(); 
 };
 
-// 쿠폰 토글 (수정: 클라우드 동기화)
 toggleCouponAdmin.onclick = ()=> { 
   settings.couponEnabled = !settings.couponEnabled; 
-  saveGlobal(); // 클라우드 동기화
+  saveGlobal(); 
   toggleCouponAdmin.innerText = settings.couponEnabled ? '쿠폰 끄기' : '쿠폰 켜기'; 
   updateSumDisplay(); 
 };
 
-/* 품절 리스트 렌더링 (수정: 클라우드 동기화) */
 function renderSoldList(){
   soldList.innerHTML = '';
   Object.keys(MENU).forEach(cat=>{
     MENU[cat].forEach(item=>{
       const div = document.createElement('div');
-      div.style.display='flex'; div.style.justifyContent='space-between'; div.style.alignItems='center'; div.style.padding='6px 0';
+      div.style.display='flex'; div.style.justifyContent='space-between'; div.style.alignItems='center'; div.style.padding='8px 0';
       div.innerHTML = `<div><strong>${item.name}</strong><div class="smallmuted">${cat}</div></div>`;
       const btn = document.createElement('button'); btn.className='btn ghost'; btn.innerText = sold[item.name]? '품절 해제' : '품절';
       btn.onclick = ()=> { 
         sold[item.name] = !sold[item.name]; 
-        saveGlobal(); // 클라우드 동기화
+        saveGlobal(); 
         renderMenu(); 
         renderSoldList(); 
       };
@@ -525,7 +625,6 @@ function renderSoldList(){
   });
 }
 
-/* 결제 기록 렌더링 (수정: 클라우드 데이터 사용) */
 function renderPayments(){
   payRecords.innerHTML = '';
   if(payments.length===0){ payRecords.innerHTML = '<div class="smallmuted">결제 기록이 없습니다.</div>'; return; }
@@ -539,12 +638,6 @@ function renderPayments(){
   });
 }
 
-/* 초기화 및 시작 */
-function updateChips(){
-  couponChip.innerText = '쿠폰: ' + (settings.couponEnabled ? 'ON' : 'OFF');
-  taxChip.innerText = '세금: ' + settings.tax + '%';
-}
-
 function initialRender(){
   updateChips();
   renderPeople();
@@ -553,9 +646,8 @@ function initialRender(){
   renderOrder();
 }
 
-loadData(); // 모든 데이터 로드 및 리스너 설정으로 시작
+loadData(); 
 
-/* 기타 이벤트 유지 */
 couponChip.onclick = ()=> {
   settings.couponEnabled = !settings.couponEnabled;
   saveGlobal(); 
